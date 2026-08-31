@@ -1,12 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/"
-    },
-    {
       "source": "/api/leetcode/:path*",
       "destination": "https://leetcode.com/:path*"
+    },
+    {
+      "source": "/:path((?!api|_next/static|_next/image|favicon.ico).*)",
+      "destination": "/"
     }
   ]
 }
