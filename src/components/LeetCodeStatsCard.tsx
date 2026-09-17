@@ -30,6 +30,10 @@ interface BeatsStats {
   percentage: number;
 }
 
+interface QuestionProgressV2 {
+  totalQuestionBeatsPercentage: number;
+}
+
 interface LeetCodeData {
   allQuestionsCount: QuestionCount[];
   matchedUser: {
@@ -38,6 +42,7 @@ interface LeetCodeData {
     };
     problemsSolvedBeatsStats: BeatsStats[];
   };
+  userProfileUserQuestionProgressV2: QuestionProgressV2;
 }
 
 const LEETCODE_QUERY = `
@@ -58,6 +63,9 @@ const LEETCODE_QUERY = `
         difficulty
         percentage 
       }
+    }
+    userProfileUserQuestionProgressV2(userSlug: $username) {
+      totalQuestionBeatsPercentage
     }
   }
 `;
@@ -143,33 +151,26 @@ export default function LeetCodeStatsCard({ username }: { username: string }) {
     );
   }
 
-  const { allQuestionsCount, matchedUser } = data;
+  const { allQuestionsCount, matchedUser, userProfileUserQuestionProgressV2 } = data;
 
   const totalQuestions = allQuestionsCount.find((q) => q.difficulty === 'All')?.count || 1;
   const easyQuestions = allQuestionsCount.find((q) => q.difficulty === 'Easy')?.count || 1;
   const mediumQuestions = allQuestionsCount.find((q) => q.difficulty === 'Medium')?.count || 1;
   const hardQuestions = allQuestionsCount.find((q) => q.difficulty === 'Hard')?.count || 1;
 
-  const userStats = matchedUser.submitStats.acSubmissionNum;
-  const totalSolved = userStats.find((q) => q.difficulty === 'All')?.count || 0;
-  const easySolved = userStats.find((q) => q.difficulty === 'Easy')?.count || 0;
-  const mediumSolved = userStats.find((q) => q.difficulty === 'Medium')?.count || 0;
-  const hardSolved = userStats.find((q) => q.difficulty === 'Hard')?.count || 0;
+  const solvedStats = matchedUser.submitStats.acSubmissionNum;
+  const totalSolved = solvedStats.find((q) => q.difficulty === 'All')?.count || 0;
+  const easySolved = solvedStats.find((q) => q.difficulty === 'Easy')?.count || 0;
+  const mediumSolved = solvedStats.find((q) => q.difficulty === 'Medium')?.count || 0;
+  const hardSolved = solvedStats.find((q) => q.difficulty === 'Hard')?.count || 0;
+
+  const beatsStats = matchedUser.problemsSolvedBeatsStats;
+  const easyBeats = beatsStats.find((q) => q.difficulty === 'Easy')?.percentage.toFixed(2) || 0;
+  const mediumBeats = beatsStats.find((q) => q.difficulty === 'Medium')?.percentage.toFixed(2) || 0;
+  const hardBeats = beatsStats.find((q) => q.difficulty === 'Hard')?.percentage.toFixed(2) || 0;
+  const totalBeats = userProfileUserQuestionProgressV2.totalQuestionBeatsPercentage.toFixed(1) || 0;
 
   const solvePercentage = Math.round((totalSolved / totalQuestions) * 100);
-
-  const easyBeats =
-    matchedUser.problemsSolvedBeatsStats
-      .find((q) => q.difficulty === 'Easy')
-      ?.percentage.toFixed(2) || 0;
-  const mediumBeats =
-    matchedUser.problemsSolvedBeatsStats
-      .find((q) => q.difficulty === 'Medium')
-      ?.percentage.toFixed(2) || 0;
-  const hardBeats =
-    matchedUser.problemsSolvedBeatsStats
-      .find((q) => q.difficulty === 'Hard')
-      ?.percentage.toFixed(2) || 0;
 
   return (
     <Card
@@ -238,13 +239,16 @@ export default function LeetCodeStatsCard({ username }: { username: string }) {
               sx={{ color: '#ffa116', position: 'absolute' }}
             />
             <Box sx={{ position: 'absolute', textAlign: 'center' }}>
-              <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', lineHeight: 1.5 }}>
                 {totalSolved}
                 <span style={{ fontSize: 12, color: '#666', fontWeight: 'normal' }}>
                   /{totalQuestions}
                 </span>
+                <span style={{ fontSize: 12, fontWeight: 'normal', display: 'block' }}>
+                  (Beats {totalBeats}%)
+                </span>
               </Typography>
-              <Typography variant="caption" sx={{ color: '#aaa' }}>
+              <Typography variant="caption" sx={{ color: '#666' }}>
                 Solved
               </Typography>
             </Box>
@@ -351,7 +355,7 @@ export default function LeetCodeStatsCard({ username }: { username: string }) {
 
         <Divider sx={{ bgcolor: '#333', my: 2 }} />
 
-        <Typography variant="body2" align="center" sx={{ color: '#aaa' }}>
+        <Typography variant="body2" align="center" sx={{ color: '#666' }}>
           Total progress: Completed <strong> {solvePercentage}% </strong> of all site problems
         </Typography>
       </CardContent>
